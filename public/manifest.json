@@ -1,0 +1,23 @@
+{
+  "name": "NitiSetu - AI Legal Assistant",
+  "short_name": "NitiSetu",
+  "description": "AI-Powered Legal Information Assistant for India. Get instant legal analysis in multiple Indian languages.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#2563eb",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["legal", "productivity", "utilities"],
+  "lang": "en-IN",
+  "dir": "ltr",
+  "scope": "/",
+  "prefer_related_applications": false
+}
