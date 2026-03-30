@@ -27,7 +27,11 @@ yarn-error.log*
 # local env files
 .env*.local
 .env
-
+*.env
+node_modules/
+uploads/
+backend/uploads/
+.vscode
 # vercel
 .vercel
 

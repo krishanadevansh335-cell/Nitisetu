@@ -7,9 +7,9 @@ interface LoadingIndicatorProps {
   showProgress?: boolean;
 }
 
-export default function LoadingIndicator({ 
-  message = 'Analyzing your scenario...', 
-  showProgress = true 
+export default function LoadingIndicator({
+  message = 'Analyzing your scenario...',
+  showProgress = true
 }: LoadingIndicatorProps) {
   const [dots, setDots] = useState('');
   const [loadingPhase, setLoadingPhase] = useState(0);
@@ -43,7 +43,7 @@ export default function LoadingIndicator({
       <div className="relative bg-gradient-to-br from-white via-blue-50/30 to-indigo-50/30 rounded-2xl shadow-2xl border border-blue-100 p-8 sm:p-10 animate-scale-in backdrop-blur-sm overflow-hidden">
         {/* Decorative background */}
         <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCA2MCA2MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxnIGZpbGw9IiMzYjgyZjYiIGZpbGwtb3BhY2l0eT0iMC4wMyI+PHBhdGggZD0iTTM2IDE2YzAtMi4yMSAxLjc5LTQgNC00czQgMS43OSA0IDQtMS43OSA0LTQgNC00LTEuNzktNC00em0wIDI0YzAtMi4yMSAxLjc5LTQgNC00czQgMS43OSA0IDQtMS43OSA0LTQgNC00LTEuNzktNC00ek0xMiAxNmMwLTIuMjEgMS43OS00IDQtNHM0IDEuNzkgNCA0LTEuNzkgNC00IDQtNC0xLjc5LTQtNHptMCAyNGMwLTIuMjEgMS43OS00IDQtNHM0IDEuNzkgNCA0LTEuNzkgNC00IDQtNC0xLjc5LTQtNHoiLz48L2c+PC9nPjwvc3ZnPg==')] opacity-50"></div>
-        
+
         <div className="relative flex flex-col items-center space-y-8">
           {/* Enhanced Spinner */}
           <div className="relative">
@@ -56,7 +56,7 @@ export default function LoadingIndicator({
               <div className="w-16 h-16 bg-gradient-to-br from-blue-400 to-indigo-500 rounded-full animate-pulse shadow-lg"></div>
             </div>
             {/* Center icon */}
-            <div className="absolute inset-0 flex items-center justify-center">
+            <div suppressHydrationWarning className="absolute inset-0 flex items-center justify-center">
               <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>

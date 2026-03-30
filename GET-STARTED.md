@@ -1,61 +1,49 @@
-env`
-hanging `.r cafteserver  the restarted you ake surefile
-- Me `.env`  thu saved yoake sure- Mni
-or Gemiith `AIza` fts wkey starure the 
-- Make sIRE API key ENT thee you copiede sur?
+# 🚀 Get Started in 3 Minutes
 
-- Makaving Issues
+Follow these simple steps to get NitiSetu running with Google's FREE Gemini API.
 
-## ❓ H```  o
- 5-turbMODEL=gpt-3.PENAI_y
-   Or-openai-kej-...you-proKEY=skAI_API_  OPENnv
- `e
-   ``.env`:. Update ` account
-3nAIour Opeling to y
-2. Add bili-keysai.com/aplatform.openom https://p frI keyAPI n OpenA1. Get anstead:
+## Step 1: Get Your FREE Gemini API Key
 
-penAI ie Ou want to usr
+1. **Open this link:** https://makersuite.google.com/app/apikey
+2. **Sign in** with your Google account.
+3. **Click "Create API Key"**.
+4. **Copy the key** (it starts with `AIza...`).
 
-If yo OpenAI Lateng tohi# 🔄 Switc
+## Step 2: Add the Key to Your `.env` File
 
-#mini API.le's FREE GeGoogth rking wi is now woationplic ap It!
+1. **Open the `.env.local` file** in your project (create it if it doesn't exist, by copying `.env.example`).
+2. **Replace** `your-gemini-key-here` with your actual key:
 
-Your That's-
-
-## ✅
---alysis!**
-ane the AI 
-4. **Senario"**lyze Sce*Click "Anaxt box
-3. *he tenario** in tceer a legal s **Entwn)
-2.s shoport ier  (or whatev001lhost:3ttp://loca h* tobrowser**Open your 
-
-1. *Test It!tep 4: 
-
-## S dev
-   ```pm run  n
- 
-   ```bash:**t it again **Star2.erminal)
-in the tCtrl+C` ess `* (prt server*rrencuhe *Stop t
-1. *er
- Servtart Your3: Res## Step 
-
-the file**ve 3. **Saro
+```env
+GEMINI_API_KEY=AIzaSy...paste-your-key-here
+ACTIVE_MODEL=gemini-1.5-flash
 ```
 
--pL=geminiENAI_MODEy-here
-OPur-keaste-yoSy...pAIzaNAI_API_KEY=
-```env
-OPE
-ey:ual kth your acty-here` wii-api-kemin `your-ge **Replace**
-2.ojectyour prle** in e `.env` fi**Open th
+3. **Save the file**.
 
-1.  `.env` Filey to Youre Ke Add th
-## Step 2:..`)
-a.Iz `Ats witht starthe key** (i4. **Copy ey"**
-I KAPate re**Click "C. ccount
-3oogle a your Gthn** wi**Sign i2. y
-p/apikeom/ape.google.ckersuitma https://this link:**
-1. **Open ey
-Gemini API KYour FREE  Get Step 1:
+## Step 3: Restart Your Server
 
-## 3 Minutested in et Star 🚀 G#
+1. **Stop the current server** (press `Ctrl+C` in the terminal).
+2. **Start it again**:
+
+   ```bash
+   npm run dev
+   ```
+
+## Step 4: Test It!
+
+1. **Open your browser** to http://localhost:3000.
+2. **Enter a legal scenario** in the text box.
+3. **Click "Analyze Scenario"**.
+4. **See the AI analysis!**
+
+## ✅ That's It!
+
+Your application is now working with Google's FREE Gemini API.
+
+## ❓ Having Issues?
+
+- Make sure you copied the **ENTIRE API key**.
+- Make sure the key starts with `AIza`.
+- Make sure you saved the `.env.local` file.
+- Make sure you restarted the server after changing `.env.local`.

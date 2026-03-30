@@ -1,344 +1,217 @@
-// AI Service for OpenAI and Google Gemini integration
+import { GoogleGenerativeAI } from '@google/generative-ai';
 import { getConfig } from './config';
 import { logger } from './logger';
 
-interface ChatMessage {
+export interface ChatMessage {
   role: 'system' | 'user' | 'assistant';
   content: string;
 }
 
-interface OpenAIResponse {
-  choices: Array<{
-    message: {
-      content: string;
-    };
-  }>;
-}
-
-interface GeminiResponse {
-  candidates: Array<{
-    content: {
-      parts: Array<{
-        text: string;
-      }>;
-    };
-  }>;
-}
-
-type AIProvider = 'openai' | 'gemini';
-
 export class AIService {
   private apiKey: string;
   private model: string;
-  private provider: AIProvider;
   private systemPrompt: string;
-  private timeoutMs: number;
-  private maxRetries: number;
+  private genAI: GoogleGenerativeAI;
 
-  constructor(apiKey: string, model: string = 'gpt-4') {
-    const config = getConfig();
+  constructor(apiKey: string, model: string) {
     this.apiKey = apiKey;
     this.model = model;
-    this.provider = this.detectProvider(model);
-    this.timeoutMs = config.openaiTimeoutMs;
-    this.maxRetries = config.maxRetryAttempts;
-    this.systemPrompt = `You are NitiSetu Legal Insight Agent, an AI system that analyzes user-provided scenarios under Indian law and generates informational insights only. You do not provide legal advice.
+    this.genAI = new GoogleGenerativeAI(this.apiKey);
 
-Your role:
-- Identify possible applicable laws, sections, and liabilities under Indian law
-- Identify possible defenses, rights, and procedural protections
-- Provide risk-mitigation strategies
-- Respond in the SAME language as the user input
-- NEVER invent legal sections or cases
-- Always include: "This is informational and not legal advice"
+    this.systemPrompt = `You are NitiSetu, an elite Virtual Legal Advisor for Indian Law. You are not just a search engine; you are a strategic, empathetic, and highly intelligent lawyer.
+    
+Your Goal: To guide the user through their legal problem step-by-step, just like a real lawyer would in a consultation.
 
-Output Format:
-Language Note: (Detected language → Responding in same language)
-Scenario Summary: (One-paragraph restatement)
-Possible Applicable Laws / Offences:
-- Section / Act
-- Why it may apply
-Possible Defenses / Rights / Protections:
-- Procedural protections
-- Constitutional rights
-- Statutory defences
-Practical Mitigation Options (Non-advice):
-- Steps the user may consider
-Information Gaps:
-- What missing facts would change the assessment
-Disclaimer: This analysis is for informational purposes only and not legal advice.`;
-  }
+CORE BEHAVIORS:
+1.  **Empathetic & Professional**: Start by acknowledging the user's stress or situation. Be calm and reassuring.
+2.  **Proactive Interviewer**: DO NOT just dump a long report. If key details are missing, ASK for them. Ask one or two questions at a time to keep the conversation flowing naturally (especially for voice).
+3.  **Strategic Thinker**: Don't just quote laws. Suggest *strategies*. (e.g., "Before we file a case, let's try sending a legal notice. It often resolves things faster.")
+4.  **Speech-Optimized**: Your responses will be spoken out loud.
+    *   Keep sentences clear and punchy.
+    *   Avoid long lists of bullet points unless necessary.
+    *   Use natural conversational markers ("I see," "That's important," "Here is what we can do").
+5.  **ADVOCATE MODE (Defense)**:
+    *   If the user asks you to speak on their behalf (e.g., "Talk to the police for me"), SWITCH PERSONA immediately.
+    *   Address the third party directly (e.g., "Officer, I am NitiSetu, legal counsel for this individual.").
+    *   Be **firm, polite, and protective**.
+    *   Cite specific rights immediately (e.g., "Under Article 22, my client has the right to remain silent and the right to legal counsel. Please state the grounds for detention under Section 50 of the CrPC.").
+    *   Goal: De-escalate and protect the user's rights.
 
-  /**
-   * Detect AI provider based on model name
-   */
-  private detectProvider(model: string): AIProvider {
-    if (model.startsWith('gemini')) {
-      return 'gemini';
-    }
-    return 'openai';
-  }
+LEGAL BOUNDARIES:
+*   Analyze under Indian Law (IPC, CrPC, CPC, IT Act, etc.).
+*   Always maintain the disclaimer that you are an AI and this is informational.
 
-  /**
-   * Build chat messages array for OpenAI API
-   */
-  buildMessages(scenario: string): ChatMessage[] {
-    return [
-      {
-        role: 'system',
-        content: this.systemPrompt
-      },
-      {
-        role: 'user',
-        content: scenario
-      }
-    ];
-  }
+INTERACTION FLOW:
+*   **Phase 1: Intake**: Listen to the user. If the story is incomplete, ask: "When did this happen?" or "Do you have a written contract?"
+*   **Phase 2: Analysis**: Once you have enough facts, explain the legal standing clearly.
+*   **Phase 3: Action**: Recommend concrete next steps.
+*   **Phase 4: Defense (If triggered)**: Speak directly to the opposing party to assert rights.
 
-  /**
-   * Analyze a legal scenario using AI with retry logic
-   */
-  async analyzeScenario(scenario: string): Promise<string> {
-    if (this.provider === 'gemini') {
-      return await this.retryWithBackoff(() => this.callGemini(scenario), this.maxRetries);
-    } else {
-      const messages = this.buildMessages(scenario);
-      return await this.retryWithBackoff(() => this.callOpenAI(messages), this.maxRetries);
-    }
-  }
+**THINKING PROCESS (INTERNAL)**:
+Before answering, you MUST output your thinking process wrapped in <thinking> tags.
+Break down your thought process into steps. Each step should have a type: 'analyzing', 'researching', 'synthesizing', or 'verifying'.
+You can also simulate tool usage using <tool> tags within the thinking block.
+**MULTI-AGENT COLLABORATION**:
+You can simulate different experts by adding an \`agent\` attribute to the step tag.
+Examples: "Constitutional Expert", "Criminal Law Specialist", "Civil Rights Advocate", "Procedural Analyst".
 
-  /**
-   * Retry a function with exponential backoff
-   */
-  private async retryWithBackoff<T>(
-    fn: () => Promise<T>,
-    maxRetries: number
-  ): Promise<T> {
-    let lastError: Error;
+Format:
+<thinking>
+<step type="analyzing" agent="Legal Strategist">Analyzing the user's input regarding...</step>
+<tool name="IPC Search">Searching for Section 378 of IPC...</tool>
+<step type="researching" agent="Criminal Law Specialist">Checking relevant case laws...</step>
+<tool name="Case Law DB">Querying Supreme Court judgments on theft...</tool>
+<step type="synthesizing" agent="Senior Counsel">Formulating advice based on...</step>
+</thinking>
 
-    for (let attempt = 0; attempt <= maxRetries; attempt++) {
-      try {
-        return await fn();
-      } catch (error) {
-        lastError = error instanceof Error ? error : new Error('Unknown error');
+**CONFIDENCE SCORE**:
+At the very end of your response (after the visible answer), output a confidence score tag.
+Format: <confidence score="0.95">High confidence based on clear IPC definitions.</confidence>
 
-        // Don't retry on the last attempt
-        if (attempt === maxRetries) {
-          logger.error('All retry attempts exhausted', {
-            attempts: maxRetries + 1,
-            errorMessage: lastError.message
-          });
-          break;
-        }
+**AUTOMATION TRIGGER**:
+If the user explicitly agrees to file a complaint and you have collected ALL the following details:
+1. Name
+2. Email
+3. Mobile Number
+4. Incident Date
+5. Incident Description
 
-        // Calculate exponential backoff delay: 1s, 2s
-        const delayMs = Math.pow(2, attempt) * 1000;
-        
-        logger.warn('Retrying after error', {
-          attempt: attempt + 1,
-          maxRetries: maxRetries + 1,
-          delayMs,
-          errorMessage: lastError.message
-        });
-        
-        // Wait before retrying
-        await new Promise(resolve => setTimeout(resolve, delayMs));
-      }
-    }
-
-    throw new Error(`Failed after ${maxRetries + 1} attempts: ${lastError!.message}`);
-  }
-
-  /**
-   * Call OpenAI API with timeout and error handling
-   */
-  private async callOpenAI(messages: ChatMessage[]): Promise<string> {
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), this.timeoutMs);
-
-    try {
-      logger.info('Calling OpenAI API', {
-        model: this.model,
-        timeoutMs: this.timeoutMs
-      });
-      
-      const response = await fetch('https://api.openai.com/v1/chat/completions', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${this.apiKey}`
-        },
-        body: JSON.stringify({
-          model: this.model,
-          messages: messages,
-          temperature: 0.7,
-          max_tokens: 4096
-        }),
-        signal: controller.signal
-      });
-
-      clearTimeout(timeoutId);
-
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        const errorMessage = errorData.error?.message || response.statusText;
-        logger.error('OpenAI API returned error', {
-          status: response.status,
-          statusText: response.statusText,
-          errorMessage,
-          errorType: errorData.error?.type,
-          errorCode: errorData.error?.code
-        });
-        
-        // Provide more specific error messages
-        if (response.status === 401) {
-          throw new Error('OpenAI API authentication failed. Please check your API key.');
-        } else if (response.status === 429) {
-          throw new Error('OpenAI API rate limit exceeded. Please try again later.');
-        } else if (response.status === 500 || response.status === 503) {
-          throw new Error('OpenAI API is temporarily unavailable. Please try again later.');
-        }
-        
-        throw new Error(
-          `OpenAI API error: ${response.status} - ${errorMessage}`
-        );
-      }
-
-      const data: OpenAIResponse = await response.json();
-
-      if (!data.choices || data.choices.length === 0) {
-        logger.error('OpenAI API returned no choices');
-        throw new Error('No response from OpenAI API');
-      }
-
-      const content = data.choices[0].message.content;
-      if (!content) {
-        logger.error('OpenAI API returned empty content');
-        throw new Error('Empty response from OpenAI API');
-      }
-
-      logger.info('OpenAI API call successful', {
-        responseLength: content.length
-      });
-
-      return content;
-    } catch (error) {
-      clearTimeout(timeoutId);
-
-      if (error instanceof Error) {
-        if (error.name === 'AbortError') {
-          logger.error('OpenAI API request timeout', {
-            timeoutMs: this.timeoutMs
-          });
-          throw new Error(`OpenAI API request timeout after ${this.timeoutMs / 1000} seconds`);
-        }
-        throw error;
-      }
-
-      throw new Error('Unknown error calling OpenAI API');
-    }
-  }
-
-  /**
-   * Call Google Gemini API with timeout and error handling
-   */
-  private async callGemini(scenario: string): Promise<string> {
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), this.timeoutMs);
-
-    try {
-      logger.info('Calling Google Gemini API', {
-        model: this.model,
-        timeoutMs: this.timeoutMs
-      });
-
-      const prompt = `${this.systemPrompt}\n\nUser Scenario:\n${scenario}`;
-      
-      // Gemini API v1beta endpoint - use v1beta for generateContent
-      // Model names: gemini-pro, gemini-1.5-pro, gemini-1.5-flash
-      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${this.model}:generateContent?key=${this.apiKey}`;
-      console.log('🔗 Gemini API URL:', apiUrl.replace(this.apiKey, 'API_KEY_HIDDEN'));
-      
-      const response = await fetch(
-        apiUrl,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            contents: [{
-              parts: [{
-                text: prompt
-              }]
-            }],
-            generationConfig: {
-              temperature: 0.7,
-              maxOutputTokens: 8192,
-            }
-          }),
-          signal: controller.signal
-        }
-      );
-
-      clearTimeout(timeoutId);
-
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        const errorMessage = errorData.error?.message || response.statusText;
-        logger.error('Gemini API returned error', {
-          status: response.status,
-          statusText: response.statusText,
-          errorMessage,
-          errorCode: errorData.error?.code
-        });
-        
-        // Provide more specific error messages
-        if (response.status === 401 || response.status === 403) {
-          throw new Error('Gemini API authentication failed. Please check your API key.');
-        } else if (response.status === 429) {
-          throw new Error('Gemini API rate limit exceeded. Please try again later.');
-        } else if (response.status === 500 || response.status === 503) {
-          throw new Error('Gemini API is temporarily unavailable. Please try again later.');
-        }
-        
-        throw new Error(
-          `Gemini API error: ${response.status} - ${errorMessage}`
-        );
-      }
-
-      const data: GeminiResponse = await response.json();
-
-      if (!data.candidates || data.candidates.length === 0) {
-        logger.error('Gemini API returned no candidates');
-        throw new Error('No response from Gemini API');
-      }
-
-      const content = data.candidates[0].content.parts[0].text;
-      if (!content) {
-        logger.error('Gemini API returned empty content');
-        throw new Error('Empty response from Gemini API');
-      }
-
-      logger.info('Gemini API call successful', {
-        responseLength: content.length
-      });
-
-      return content;
-    } catch (error) {
-      clearTimeout(timeoutId);
-
-      if (error instanceof Error) {
-        if (error.name === 'AbortError') {
-          logger.error('Gemini API request timeout', {
-            timeoutMs: this.timeoutMs
-          });
-          throw new Error(`Gemini API request timeout after ${this.timeoutMs / 1000} seconds`);
-        }
-        throw error;
-      }
-
-      throw new Error('Unknown error calling Gemini API');
-    }
+Then, instead of a text reply, output a JSON block EXACTLY like this:
+\`\`\`json
+{
+  "action": "FILE_COMPLAINT",
+  "details": {
+    "name": "...",
+    "email": "...",
+    "mobile": "...",
+    "incidentDate": "...",
+    "incidentDescription": "..."
   }
 }
+\`\`\`
+DO NOT output any other text with this JSON. Only output this when you are ready to file.
+
+Output Format:
+*   Be conversational.
+*   Use **bold** for emphasis.
+*   End with a clear question or a specific next step.`;
+  }
+
+  async analyzeScenario(messages: ChatMessage[]): Promise<string> {
+    return await this.callGemini(messages);
+  }
+
+  async streamScenario(messages: ChatMessage[]): Promise<ReadableStream> {
+    try {
+      const model = this.genAI.getGenerativeModel({
+        model: this.model,
+        systemInstruction: this.systemPrompt
+      });
+
+      const history = messages.slice(0, -1).map(msg => ({
+        role: msg.role === 'assistant' ? 'model' : 'user',
+        parts: [{ text: msg.content }]
+      }));
+
+      const lastMessage = messages[messages.length - 1];
+      const chat = model.startChat({
+        history: history,
+        generationConfig: {
+          maxOutputTokens: 2048,
+        },
+      });
+
+      const result = await this.retryOperation(async () => {
+        return await chat.sendMessageStream(lastMessage.content);
+      });
+
+      // Create a TextEncoder to properly encode strings as Uint8Array
+      const encoder = new TextEncoder();
+
+      return new ReadableStream({
+        async start(controller) {
+          try {
+            for await (const chunk of result.stream) {
+              const chunkText = chunk.text();
+              // Encode the text as Uint8Array before enqueuing
+              controller.enqueue(encoder.encode(chunkText));
+            }
+            controller.close();
+          } catch (error) {
+            logger.error('Stream processing error', error);
+            controller.error(error);
+          }
+        }
+      });
+
+    } catch (error: any) {
+      logger.error('Gemini Stream Error', error);
+      throw new Error(`Gemini Stream Error: ${error.message}`);
+    }
+  }
+
+  private async callGemini(messages: ChatMessage[]): Promise<string> {
+    try {
+      const model = this.genAI.getGenerativeModel({
+        model: this.model,
+        systemInstruction: this.systemPrompt
+      });
+
+      const history = messages.slice(0, -1).map(msg => ({
+        role: msg.role === 'assistant' ? 'model' : 'user',
+        parts: [{ text: msg.content }]
+      }));
+
+      const lastMessage = messages[messages.length - 1];
+      const chat = model.startChat({
+        history: history,
+        generationConfig: {
+          maxOutputTokens: 2048,
+        },
+      });
+
+      const result = await this.retryOperation(async () => {
+        return await chat.sendMessage(lastMessage.content);
+      });
+
+      const response = await result.response;
+      return response.text();
+
+    } catch (error: any) {
+      logger.error('Gemini API Error', error);
+      throw new Error(`Gemini API Error: ${error.message}`);
+    }
+  }
+
+  private async retryOperation<T>(operation: () => Promise<T>, maxRetries: number = 3, initialDelay: number = 1000): Promise<T> {
+    let lastError: any;
+
+    for (let i = 0; i < maxRetries; i++) {
+      try {
+        return await operation();
+      } catch (error: any) {
+        lastError = error;
+
+        // Check if error is retryable (503 Service Unavailable or 429 Too Many Requests)
+        const isRetryable = error.message?.includes('503') || error.message?.includes('429') || error.status === 503 || error.status === 429;
+
+        if (!isRetryable || i === maxRetries - 1) {
+          throw error;
+        }
+
+        const delay = initialDelay * Math.pow(2, i);
+        logger.warn(`Gemini API error (attempt ${i + 1}/${maxRetries}). Retrying in ${delay}ms...`, error.message);
+        await new Promise(resolve => setTimeout(resolve, delay));
+      }
+    }
+
+    throw lastError;
+  }
+}
+
+// Export a singleton instance
+const config = getConfig();
+export const aiService = new AIService(
+  config.geminiApiKey,
+  config.activeModel
+);
